@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DELSU Student Profile</title>
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="StudentPro">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green: #4f46e5;
+      --green2: #3730a3;
+      --green-light: #ede9fe;
+      --green-mid: #a5b4fc;
+      --accent: #4f46e5;
+      --accent2: #3730a3;
+      --bg: #f4f4f4;
+      --card: #ffffff;
+      --text: #111;
+      --text2: #666;
+      --border: #e0e0e0;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --danger: #c0392b;
+    }
+    html, body { height: 100%; overflow: hidden; background: #000; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+    #app { max-width: 430px; margin: 0 auto; height: 100%; display: flex; flex-direction: column; background: var(--bg); position: relative; overflow: hidden; }
+
+    /* ── SPLASH ── */
+    #splash {
+      position: absolute; inset: 0; background: #4f46e5;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 20px;
+      z-index: 200; transition: opacity 0.5s;
+    }
+    #splash.hide { opacity: 0; pointer-events: none; }
+    .splash-logo {
+      width: 100px; height: 100px; border-radius: 50%;
+      background: rgba(255,255,255,0.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 48px;
+    }
+    .splash-title { font-size: 24px; font-weight: 700; color: #fff; text-align: center; }
+    .splash-sub { font-size: 13px; color: rgba(255,255,255,0.7); text-align: center; line-height: 1.6; }
+    .splash-dev { position: absolute; bottom: 40px; font-size: 12px; color: rgba(255,255,255,0.5); text-align: center; }
+
+    /* ── SCREENS ── */
+    .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .screen.active { display: flex; }
+
+    /* ── LIST SCREEN ── */
+    .list-top { background: var(--card); padding: 18px 18px 14px; flex-shrink: 0; border-bottom: 1px solid var(--border); }
+    .list-greeting { font-size: 13px; color: var(--text2); margin-bottom: 2px; }
+    .list-heading-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .list-heading { font-size: 24px; font-weight: 700; color: var(--text); }
+    .list-sub { font-size: 13px; color: var(--text2); margin-bottom: 14px; }
+    .school-badge { width: 40px; height: 40px; border-radius: 50%; background: var(--green-light); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .search-bar { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 30px; padding: 9px 14px; }
+    .search-bar input { flex: 1; border: none; background: transparent; font-size: 14px; color: var(--text); outline: none; }
+    .search-bar input::placeholder { color: #aaa; }
+    .search-icon { font-size: 16px; color: #aaa; }
+    .filter-row { display: flex; gap: 8px; overflow-x: auto; padding-top: 12px; scrollbar-width: none; }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-pill {
+      white-space: nowrap; font-size: 12px; font-weight: 600;
+      padding: 6px 14px; border-radius: 20px; cursor: pointer;
+      border: 1.5px solid var(--border); background: var(--card); color: var(--text2);
+      flex-shrink: 0; transition: all 0.15s;
+    }
+    .filter-pill.active { background: var(--green); color: #fff; border-color: var(--green); }
+
+    .list-body { flex: 1; overflow-y: auto; padding: 14px; -webkit-overflow-scrolling: touch; }
+    .list-count { font-size: 11px; font-weight: 700; color: var(--text2); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 10px; }
+
+    .student-card {
+      background: var(--card); border-radius: var(--radius-sm);
+      padding: 12px 14px; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 12px; cursor: pointer;
+      border: 1px solid var(--border); transition: background 0.1s, transform 0.1s;
+    }
+    .student-card:active { background: var(--bg); transform: scale(0.99); }
+    .card-av { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 2px solid var(--green-light); }
+    .card-av-ph { width: 46px; height: 46px; border-radius: 50%; background: var(--green-light); color: var(--green); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .card-info { flex: 1; min-width: 0; }
+    .card-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    .card-matric { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .card-arrow { color: #ccc; font-size: 16px; }
+    .card-actions { display: flex; gap: 4px; }
+    .btn-icon { width: 32px; height: 32px; border: none; background: none; border-radius: 8px; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .btn-icon:active { background: var(--bg); }
+
+    .empty-state { text-align: center; padding: 4rem 1.5rem; color: var(--text2); }
+    .empty-icon { font-size: 52px; margin-bottom: 14px; }
+    .empty-state h3 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .empty-state p { font-size: 13px; line-height: 1.6; }
+
+    /* Bottom bar */
+    .bottom-bar {
+      background: var(--card); border-top: 1px solid var(--border);
+      padding: 10px 24px 16px;
+      padding-bottom: max(env(safe-area-inset-bottom), 16px);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .bottom-left { display: flex; gap: 10px; }
+    .bottom-btn {
+      width: 46px; height: 46px; border-radius: 50%;
+      background: var(--bg); border: 1px solid var(--border);
+      font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .bottom-btn.active { background: var(--green); }
+    .fab-main {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: var(--accent); border: none; color: #fff;
+      font-size: 26px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; transition: transform 0.15s;
+    }
+    .fab-main:active { transform: scale(0.93); }
+
+    /* ── FORM SCREEN ── */
+    .form-top {
+      background: var(--card); padding: 14px 16px 12px;
+      display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .back-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--green); padding: 4px 6px; margin-right: 2px; }
+    .form-top h2 { font-size: 16px; font-weight: 700; color: var(--text); }
+    .form-scroll { flex: 1; overflow-y: auto; padding: 16px; -webkit-overflow-scrolling: touch; background: var(--bg); }
+
+    .photo-row { display: flex; align-items: center; gap: 16px; background: var(--card); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+    .photo-circle {
+      width: 68px; height: 68px; border-radius: 50%;
+      background: var(--green-light); border: 2px dashed var(--green-mid);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; cursor: pointer; flex-shrink: 0; font-size: 28px;
+    }
+    .photo-circle img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .photo-info p { font-size: 14px; font-weight: 600; color: var(--text); }
+    .photo-info small { font-size: 11px; color: var(--text2); margin-top: 2px; display: block; }
+    .pick-photo-btn { margin-top: 8px; font-size: 12px; padding: 6px 14px; border: 1.5px solid var(--green); border-radius: 20px; background: transparent; color: var(--green); cursor: pointer; font-weight: 600; }
+
+    .form-card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+    .form-card-title { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label { display: block; font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px; }
+    .field input, .field select {
+      width: 100%; padding: 11px 13px; font-size: 15px;
+      border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--bg); color: var(--text); font-family: inherit;
+      appearance: none; -webkit-appearance: none; outline: none;
+      transition: border-color 0.15s;
+    }
+    .field input:focus, .field select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(26,92,56,0.1); }
+    .field input::placeholder { color: #bbb; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .form-footer {
+      background: var(--card); padding: 12px 16px;
+      padding-bottom: max(env(safe-area-inset-bottom), 12px);
+      border-top: 1px solid var(--border); display: flex; gap: 10px; flex-shrink: 0;
+    }
+    .btn-cancel { flex: 1; padding: 13px; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; color: var(--text2); cursor: pointer; }
+    .btn-save { flex: 2; padding: 13px; background: var(--green); border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; color: #fff; cursor: pointer; }
+    .btn-save:active { background: var(--green2); }
+
+    /* ── VIEW SCREEN ── */
+    .view-hero {
+      background: var(--green); padding: 28px 20px 24px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px; flex-shrink: 0;
+    }
+    .view-av { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255,255,255,0.4); }
+    .view-av-ph { width: 88px; height: 88px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; color: #fff; border: 3px solid rgba(255,255,255,0.3); }
+    .view-name { font-size: 20px; font-weight: 700; color: #fff; text-align: center; }
+    .view-dept { font-size: 13px; color: rgba(255,255,255,0.8); text-align: center; }
+    .view-badge { background: rgba(255,255,255,0.2); color: #fff; font-size: 12px; padding: 4px 14px; border-radius: 20px; font-weight: 600; }
+
+    .view-scroll { flex: 1; overflow-y: auto; padding: 14px; background: var(--bg); -webkit-overflow-scrolling: touch; }
+    .view-card { background: var(--card); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
+    .info-row { display: flex; align-items: center; gap: 14px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+    .info-row:last-child { border-bottom: none; }
+    .info-icon { font-size: 20px; width: 26px; text-align: center; flex-shrink: 0; }
+    .info-label { font-size: 11px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .info-val { font-size: 14px; color: var(--text); font-weight: 500; margin-top: 2px; }
+
+    .view-footer {
+      background: var(--card); padding: 12px 16px;
+      padding-bottom: max(env(safe-area-inset-bottom), 12px);
+      border-top: 1px solid var(--border); display: flex; gap: 10px; flex-shrink: 0;
+    }
+    .btn-back2 { flex: 1; padding: 13px; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; color: var(--text2); cursor: pointer; }
+    .btn-edit2 { flex: 2; padding: 13px; background: var(--green); border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; color: #fff; cursor: pointer; }
+    .btn-del2 { width: 48px; padding: 13px; background: #fdecea; border: none; border-radius: var(--radius-sm); font-size: 18px; color: var(--danger); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+    /* ── TOAST ── */
+    .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #111; color: #fff; padding: 10px 20px; border-radius: 24px; font-size: 13px; font-weight: 500; opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 999; white-space: nowrap; }
+    .toast.show { opacity: 1; }
+
+    /* ── MODAL ── */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: flex-end; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal-box { background: var(--card); width: 100%; max-width: 430px; border-radius: 20px 20px 0 0; padding: 24px 20px; padding-bottom: max(env(safe-area-inset-bottom), 24px); }
+    .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .modal-sub { font-size: 13px; color: var(--text2); margin-bottom: 20px; line-height: 1.5; }
+    .modal-btns { display: flex; gap: 10px; }
+    .modal-cancel { flex: 1; padding: 13px; background: var(--bg); border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; color: var(--text2); cursor: pointer; }
+    .modal-confirm { flex: 1; padding: 13px; background: var(--danger); border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; color: #fff; cursor: pointer; }
+
+    #fileInput { display: none; }
+    select option { font-size: 15px; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SPLASH -->
+  <div id="splash">
+    <div class="splash-logo">🎓</div>
+    <div class="splash-title">DELSU Student Profile</div>
+    <div class="splash-sub">Student Records Management<br>Department of Computer Science</div>
+    <div class="splash-dev">Developed by<br>Ovie</div>
+  </div>
+
+  <!-- LIST SCREEN -->
+  <div class="screen active" id="listScreen">
+    <div class="list-top">
+      <div class="list-greeting" id="greeting">Good morning 👋</div>
+      <div class="list-heading-row">
+        <div class="list-heading">Student Hub</div>
+        <div class="school-badge">🎓</div>
+      </div>
+      <div class="list-sub">Manage your student records with ease</div>
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search students..." oninput="renderList()">
+      </div>
+      <div class="filter-row" id="filterRow"></div>
+    </div>
+    <div class="list-body" id="listBody"></div>
+    <div class="bottom-bar">
+      <div class="bottom-left">
+        <button class="bottom-btn active" title="Home">🏠</button>
+        <button class="bottom-btn" title="Settings" onclick="toast('Settings coming soon')">⚙️</button>
+      </div>
+      <button class="fab-main" onclick="openForm()" aria-label="Add student">＋</button>
+    </div>
+  </div>
+
+  <!-- FORM SCREEN -->
+  <div class="screen" id="formScreen">
+    <div class="form-top">
+      <button class="back-btn" onclick="cancelForm()">‹</button>
+      <h2 id="formTitle">Add student profile</h2>
+    </div>
+    <div class="form-scroll">
+
+      <!-- Photo -->
+      <div class="photo-row">
+        <div class="photo-circle" onclick="document.getElementById('fileInput').click()" id="photoCircle">
+          <span id="camEmoji">📷</span>
+        </div>
+        <div class="photo-info">
+          <p>Profile photo</p>
+          <small>Tap the circle to upload<br>a photo from your gallery</small>
+          <button class="pick-photo-btn" onclick="document.getElementById('fileInput').click()">Choose photo</button>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" onchange="handlePhoto(event)">
+
+      <!-- Personal info -->
+      <div class="form-card">
+        <div class="form-card-title">Personal information</div>
+        <div class="field"><label>Full name *</label><input type="text" id="fName" placeholder="e.g. Chukwuemeka Obi"></div>
+        <div class="row2">
+          <div class="field">
+            <label>Gender *</label>
+            <select id="fGender">
+              <option value="">Select</option>
+              <option>Male</option>
+              <option>Female</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Date of birth</label>
+            <input type="date" id="fDob">
+          </div>
+        </div>
+        <div class="field"><label>Email address</label><input type="email" id="fEmail" placeholder="e.g. student@delsu.edu.ng"></div>
+        <div class="field"><label>Phone number</label><input type="tel" id="fPhone" placeholder="e.g. 08012345678"></div>
+      </div>
+
+      <!-- Academic info -->
+      <div class="form-card">
+        <div class="form-card-title">Academic information</div>
+        <div class="field"><label>Matric number *</label><input type="text" id="fMatric" placeholder="e.g. CSC/2021/001"></div>
+        <div class="field">
+          <label>Department *</label>
+          <select id="fDept">
+            <option value="">Select department</option>
+            <optgroup label="Sciences">
+              <option>Computer Science</option>
+              <option>Mathematics</option>
+              <option>Physics</option>
+              <option>Chemistry</option>
+              <option>Biology</option>
+              <option>Biochemistry</option>
+              <option>Statistics</option>
+            </optgroup>
+            <optgroup label="Engineering">
+              <option>Electrical Engineering</option>
+              <option>Mechanical Engineering</option>
+              <option>Civil Engineering</option>
+              <option>Chemical Engineering</option>
+              <option>Computer Engineering</option>
+            </optgroup>
+            <optgroup label="Arts & Humanities">
+              <option>English & Literary Studies</option>
+              <option>History & International Studies</option>
+              <option>Philosophy</option>
+              <option>Theatre Arts</option>
+              <option>Languages</option>
+            </optgroup>
+            <optgroup label="Social Sciences">
+              <option>Economics</option>
+              <option>Political Science</option>
+              <option>Sociology</option>
+              <option>Psychology</option>
+              <option>Mass Communication</option>
+            </optgroup>
+            <optgroup label="Management Sciences">
+              <option>Accounting</option>
+              <option>Business Administration</option>
+              <option>Banking & Finance</option>
+              <option>Marketing</option>
+              <option>Public Administration</option>
+            </optgroup>
+            <optgroup label="Law & Medicine">
+              <option>Law</option>
+              <option>Medicine & Surgery</option>
+              <option>Pharmacy</option>
+              <option>Nursing Science</option>
+              <option>Medical Laboratory Science</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="field">
+          <label>Programme *</label>
+          <select id="fProg">
+            <option value="">Select programme</option>
+            <option>Undergraduate</option>
+            <option>Postgraduate</option>
+            <option>Pre-Degree</option>
+            <option>JUPEB</option>
+            <option>Diploma</option>
+            <option>Masters</option>
+            <option>PhD</option>
+          </select>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Level</label>
+            <select id="fLevel">
+              <option value="">Select</option>
+              <option>100 Level</option>
+              <option>200 Level</option>
+              <option>300 Level</option>
+              <option>400 Level</option>
+              <option>500 Level</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Session</label>
+            <input type="text" id="fSession" placeholder="e.g. 2024/2025">
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="form-footer">
+      <button class="btn-cancel" onclick="cancelForm()">Cancel</button>
+      <button class="btn-save" onclick="saveStudent()">💾 Save profile</button>
+    </div>
+  </div>
+
+  <!-- VIEW SCREEN -->
+  <div class="screen" id="viewScreen">
+    <div class="view-hero">
+      <div id="viewAvWrap"></div>
+      <div class="view-name" id="vName"></div>
+      <div class="view-dept" id="vDept"></div>
+      <span class="view-badge" id="vLevel"></span>
+    </div>
+    <div class="view-scroll">
+      <div class="view-card">
+        <div class="info-row"><span class="info-icon">🪪</span><div><div class="info-label">Matric number</div><div class="info-val" id="vMatric"></div></div></div>
+        <div class="info-row"><span class="info-icon">⚧</span><div><div class="info-label">Gender</div><div class="info-val" id="vGender"></div></div></div>
+        <div class="info-row"><span class="info-icon">🎂</span><div><div class="info-label">Date of birth</div><div class="info-val" id="vDob"></div></div></div>
+        <div class="info-row"><span class="info-icon">📧</span><div><div class="info-label">Email</div><div class="info-val" id="vEmail"></div></div></div>
+        <div class="info-row"><span class="info-icon">📱</span><div><div class="info-label">Phone</div><div class="info-val" id="vPhone"></div></div></div>
+      </div>
+      <div class="view-card">
+        <div class="info-row"><span class="info-icon">🎓</span><div><div class="info-label">Programme</div><div class="info-val" id="vProg"></div></div></div>
+        <div class="info-row"><span class="info-icon">📅</span><div><div class="info-label">Session</div><div class="info-val" id="vSession"></div></div></div>
+      </div>
+    </div>
+    <div class="view-footer">
+      <button class="btn-back2" onclick="showList()">‹ Back</button>
+      <button class="btn-edit2" onclick="editCurrent()">✏️ Edit</button>
+      <button class="btn-del2" onclick="confirmDelete()">🗑️</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Delete modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-box">
+    <div class="modal-title">Delete profile?</div>
+    <div class="modal-sub">This will permanently remove the student profile. This action cannot be undone.</div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-confirm" onclick="doDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+let students = [];
+try { students = JSON.parse(localStorage.getItem('delsu_students') || '[]'); } catch(e) { students = []; }
+let editId = null;
+let currentId = null;
+let photoData = null;
+let activeFilter = 'All';
+
+function persist() {
+  try { localStorage.setItem('delsu_students', JSON.stringify(students)); } catch(e) {}
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function initials(name) {
+  return (name || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+}
+
+// ── GREETING ──
+function setGreeting() {
+  const h = new Date().getHours();
+  const g = h < 12 ? 'Good morning 👋' : h < 17 ? 'Good afternoon ☀️' : 'Good evening 🌙';
+  document.getElementById('greeting').textContent = g;
+}
+
+// ── FILTERS ──
+const LEVELS = ['All', '100L', '200L', '300L', '400L', '500L'];
+function buildFilters() {
+  const row = document.getElementById('filterRow');
+  row.innerHTML = '';
+  LEVELS.forEach(lv => {
+    const pill = document.createElement('button');
+    pill.className = 'filter-pill' + (activeFilter === lv ? ' active' : '');
+    pill.textContent = (lv === 'All' ? '✦ All' : '🎓 ' + lv);
+    pill.onclick = () => { activeFilter = lv; buildFilters(); renderList(); };
+    row.appendChild(pill);
+  });
+}
+
+// ── SCREENS ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showList() { showScreen('listScreen'); renderList(); }
+
+// ── RENDER LIST ──
+function renderList() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase();
+  const body = document.getElementById('listBody');
+  let filtered = students.filter(s => {
+    const matchSearch = !q || s.name.toLowerCase().includes(q) || (s.matric || '').toLowerCase().includes(q) || (s.dept || '').toLowerCase().includes(q);
+    const lvMap = { '100L': '100 Level', '200L': '200 Level', '300L': '300 Level', '400L': '400 Level', '500L': '500 Level' };
+    const matchFilter = activeFilter === 'All' || s.level === lvMap[activeFilter];
+    return matchSearch && matchFilter;
+  });
+  body.innerHTML = '';
+  const countEl = document.createElement('div');
+  countEl.className = 'list-count';
+  countEl.textContent = filtered.length + ' student' + (filtered.length === 1 ? '' : 's') + ' found';
+  body.appendChild(countEl);
+  if (filtered.length === 0) {
+    const e = document.createElement('div');
+    e.className = 'empty-state';
+    e.innerHTML = '<div class="empty-icon">👤</div><h3>No students found</h3><p>Try a different search,<br>or tap + to add a new profile.</p>';
+    body.appendChild(e);
+    return;
+  }
+  filtered.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'student-card';
+    const avHtml = s.photo
+      ? `<img class="card-av" src="${s.photo}" alt="${s.name}">`
+      : `<div class="card-av-ph">${initials(s.name)}</div>`;
+    card.innerHTML = `${avHtml}<div class="card-info"><div class="card-name">${s.name}</div><div class="card-matric">${s.matric || '—'}</div></div><div class="card-actions"><button class="btn-icon" onclick="event.stopPropagation();editById('${s.id}')" title="Edit">✏️</button><button class="btn-icon" onclick="event.stopPropagation();askDelete('${s.id}')" title="Delete">🗑️</button></div><span class="card-arrow">›</span>`;
+    card.addEventListener('click', () => viewStudent(s.id));
+    body.appendChild(card);
+  });
+}
+
+// ── FORM ──
+function openForm(id = null) {
+  editId = id; photoData = null;
+  document.getElementById('formTitle').textContent = id ? 'Edit student profile' : 'Add student profile';
+  ['fName','fEmail','fPhone','fMatric','fSession','fDob'].forEach(f => document.getElementById(f).value = '');
+  ['fGender','fDept','fProg','fLevel'].forEach(f => document.getElementById(f).value = '');
+  const circle = document.getElementById('photoCircle');
+  circle.innerHTML = '<span id="camEmoji">📷</span>';
+  if (id) {
+    const s = students.find(x => x.id === id);
+    if (s) {
+      document.getElementById('fName').value = s.name || '';
+      document.getElementById('fEmail').value = s.email || '';
+      document.getElementById('fPhone').value = s.phone || '';
+      document.getElementById('fMatric').value = s.matric || '';
+      document.getElementById('fSession').value = s.session || '';
+      document.getElementById('fDob').value = s.dob || '';
+      document.getElementById('fGender').value = s.gender || '';
+      document.getElementById('fDept').value = s.dept || '';
+      document.getElementById('fProg').value = s.prog || '';
+      document.getElementById('fLevel').value = s.level || '';
+      if (s.photo) {
+        photoData = s.photo;
+        circle.innerHTML = `<img src="${s.photo}" alt="photo">`;
+      }
+    }
+  }
+  showScreen('formScreen');
+  document.getElementById('fName').focus();
+}
+
+function cancelForm() { editId ? viewStudent(editId) : showList(); }
+
+function handlePhoto(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    photoData = ev.target.result;
+    document.getElementById('photoCircle').innerHTML = `<img src="${photoData}" alt="photo">`;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function saveStudent() {
+  const name = document.getElementById('fName').value.trim();
+  const matric = document.getElementById('fMatric').value.trim();
+  const dept = document.getElementById('fDept').value;
+  const gender = document.getElementById('fGender').value;
+  const prog = document.getElementById('fProg').value;
+  if (!name) { toast('⚠️ Please enter the full name'); return; }
+  if (!matric) { toast('⚠️ Please enter the matric number'); return; }
+  if (!dept) { toast('⚠️ Please select a department'); return; }
+  if (!gender) { toast('⚠️ Please select gender'); return; }
+  if (!prog) { toast('⚠️ Please select a programme'); return; }
+  const data = {
+    id: editId || Date.now().toString(),
+    name, matric, dept, gender, prog,
+    level: document.getElementById('fLevel').value,
+    email: document.getElementById('fEmail').value.trim(),
+    phone: document.getElementById('fPhone').value.trim(),
+    dob: document.getElementById('fDob').value,
+    session: document.getElementById('fSession').value.trim(),
+    photo: photoData || (editId ? (students.find(x=>x.id===editId)||{}).photo : null)
+  };
+  if (editId) {
+    const i = students.findIndex(x => x.id === editId);
+    if (i > -1) students[i] = data; else students.unshift(data);
+  } else {
+    students.unshift(data);
+  }
+  persist();
+  toast(editId ? '✅ Profile updated' : '✅ Profile saved');
+  editId = null; showList();
+}
+
+// ── VIEW ──
+function viewStudent(id) {
+  currentId = id;
+  const s = students.find(x => x.id === id); if (!s) return;
+  document.getElementById('vName').textContent = s.name;
+  document.getElementById('vDept').textContent = s.dept || '—';
+  document.getElementById('vLevel').textContent = (s.level || '') + (s.prog ? ' · ' + s.prog : '');
+  document.getElementById('vMatric').textContent = s.matric || '—';
+  document.getElementById('vGender').textContent = s.gender || '—';
+  document.getElementById('vDob').textContent = s.dob ? new Date(s.dob).toLocaleDateString('en-NG', {day:'numeric',month:'long',year:'numeric'}) : '—';
+  document.getElementById('vEmail').textContent = s.email || '—';
+  document.getElementById('vPhone').textContent = s.phone || '—';
+  document.getElementById('vProg').textContent = s.prog || '—';
+  document.getElementById('vSession').textContent = s.session || '—';
+  const wrap = document.getElementById('viewAvWrap');
+  wrap.innerHTML = s.photo
+    ? `<img class="view-av" src="${s.photo}" alt="${s.name}">`
+    : `<div class="view-av-ph">${initials(s.name)}</div>`;
+  showScreen('viewScreen');
+}
+function editCurrent() { if (currentId) { editId = currentId; openForm(currentId); } }
+function editById(id) { currentId = id; openForm(id); }
+
+// ── DELETE ──
+function confirmDelete() { askDelete(currentId); }
+function askDelete(id) { currentId = id; document.getElementById('deleteModal').classList.add('open'); }
+function closeModal() { document.getElementById('deleteModal').classList.remove('open'); }
+function doDelete() {
+  students = students.filter(x => x.id !== currentId);
+  persist(); closeModal();
+  toast('🗑️ Profile deleted'); showList();
+}
+document.getElementById('deleteModal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+
+// ── SPLASH ──
+window.addEventListener('load', () => {
+  setGreeting(); buildFilters(); renderList();
+  setTimeout(() => document.getElementById('splash').classList.add('hide'), 2200);
+});
+
+// ── SERVICE WORKER ──
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
